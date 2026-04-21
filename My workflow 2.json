@@ -1,0 +1,169 @@
+{
+  "name": "My workflow 2",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {
+          "download": true
+        }
+      },
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "6a547ae4-e01a-4d4e-a764-4d7f6fb7c715",
+      "name": "Telegram Trigger",
+      "webhookId": "cc59e070-1009-4005-84f8-15a401d6d4d7",
+      "credentials": {
+        "telegramApi": {
+          "id": "WtOHSGOku9Jt7YWo",
+          "name": "Telegram account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Lấy dữ liệu từ Telegram Trigger\nconst message = $input.first().json.message;\n\n// Lấy yêu cầu chỉnh sửa\nlet prompt = message.caption || message[\"text\"] || \"\";\n\n// Lấy file_id của ảnh\nlet fileId = null;\nif (message.photo && message.photo.length > 0) {\n    fileId = message.photo[message.photo.length - 1][\"file_id\"];\n}\n\n// Lấy chat_id\nconst chatId = message.chat.id;\n\nreturn {\n    prompt: prompt,\n    fileId: fileId,\n    chatId: chatId\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        0
+      ],
+      "id": "4cd91e53-edef-4d1a-a168-c6ff6c9cec09",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "resource": "file",
+        "fileId": "={{ $json.fileId }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        432,
+        0
+      ],
+      "id": "b2e1dd0e-d496-4d53-aa5e-f629c649ab4b",
+      "name": "Get a file",
+      "webhookId": "3860a0c8-fd4a-4745-a0c6-1ae7b674f9ca",
+      "credentials": {
+        "telegramApi": {
+          "id": "WtOHSGOku9Jt7YWo",
+          "name": "Telegram account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "binaryToPropery",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.1,
+      "position": [
+        640,
+        0
+      ],
+      "id": "04d99702-14c2-4727-aff1-40afdfa3094c",
+      "name": "Extract from File"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://openrouter.ai/api/v1/chat/completions",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer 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"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"contents\": [\n    {\n      \"parts\": [\n        {\n          \"text\": \"Hãy chỉnh sửa bức ảnh này theo yêu cầu sau và trả về ảnh đã chỉnh sửa: {{ $json.prompt }}\"\n        },\n        {\n          \"inline_data\": {\n            \"mime_type\": \"image/jpeg\",\n            \"data\": \"{{ $json.data }}\"\n          }\n        }\n      ]\n    }\n  ],\n  \"generationConfig\": {\n    \"responseModalities\": [\"IMAGE\"]\n  }\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        848,
+        0
+      ],
+      "id": "ffcb2955-449d-4f5d-9028-8625a1655d91",
+      "name": "HTTP Request"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Get a file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get a file": {
+      "main": [
+        [
+          {
+            "node": "Extract from File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract from File": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "49f746c9-8067-46d3-8ab1-4d84616fd01d",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "d3197e44111d5ac96a494d84326b6d5e524689c2daeeb77ddb64b6f1d1bcca58"
+  },
+  "id": "m7iHV7C1sPSQoY0W",
+  "tags": []
+}
